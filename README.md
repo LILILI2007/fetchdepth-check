@@ -205,7 +205,7 @@ jobs:
 
 Two independent layers, both runnable offline:
 
-1. **192 unit tests** (`unittest`, no dependencies) drive the YAML-subset parser, the command classifier, the state machine, the VCS detection, all output formats and exit codes, backed by five fixture repositories in `tests/fixtures/` with exact assertions on codes, severities, job names and line numbers:
+1. **215 unit tests** (`unittest`, no dependencies) drive the YAML-subset parser, the command classifier, the state machine, the VCS detection, all output formats and exit codes, backed by five fixture repositories in `tests/fixtures/` with exact assertions on codes, severities, job names and line numbers:
 
    ```bash
    PYTHONPATH=src python -m unittest discover -s tests -t . -v

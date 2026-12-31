@@ -3,7 +3,6 @@ import os
 import re
 import subprocess
 import sys
-import tomllib
 import unittest
 
 from tests.helpers import ROOT, SRC, run_cli
@@ -15,37 +14,67 @@ def read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
 
 
+def _sections(text: str) -> dict:
+    """Split a simple TOML document into {section: body} without tomllib (Python 3.10 compatible)."""
+    out: dict = {}
+    current = ""
+    buf: list = []
+    for line in text.splitlines():
+        m = re.match(r"^\s*\[([^\]]+)\]\s*$", line)
+        if m:
+            out[current] = "\n".join(buf)
+            current = m.group(1)
+            buf = []
+        else:
+            buf.append(line)
+    out[current] = "\n".join(buf)
+    return out
+
+
+def _value(body: str, key: str) -> str:
+    m = re.search(rf"^{re.escape(key)}\s*=\s*(.+?)\s*$", body, re.M)
+    if m is None:
+        raise AssertionError(f"key {key!r} not found")
+    return m.group(1).strip()
+
+
 class TestPackaging(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.pyproject = tomllib.loads(read("pyproject.toml"))
+        cls.sections = _sections(read("pyproject.toml"))
+        cls.project = cls.sections["project"]
 
     def test_name_and_version(self):
-        project = self.pyproject["project"]
-        self.assertEqual(project["name"], "fetchdepth-check")
-        self.assertEqual(project["version"], __version__)
+        self.assertEqual(_value(self.project, "name"), '"fetchdepth-check"')
+        self.assertEqual(_value(self.project, "version"), f'"{__version__}"')
 
     def test_zero_runtime_dependencies(self):
-        self.assertEqual(self.pyproject["project"].get("dependencies", []), [])
+        self.assertEqual(_value(self.project, "dependencies"), "[]")
 
     def test_python_requirement(self):
-        self.assertEqual(self.pyproject["project"]["requires-python"], ">=3.10")
+        self.assertEqual(_value(self.project, "requires-python"), '">=3.10"')
 
     def test_console_script(self):
-        scripts = self.pyproject["project"]["scripts"]
-        self.assertEqual(scripts["fetchdepth-check"], "fetchdepth_check.cli:main")
+        scripts = self.sections["project.scripts"]
+        self.assertEqual(_value(scripts, "fetchdepth-check"), '"fetchdepth_check.cli:main"')
 
     def test_license_is_mit(self):
-        lic = self.pyproject["project"]["license"]
-        self.assertEqual(lic["text"] if isinstance(lic, dict) else lic, "MIT")
+        self.assertEqual(_value(self.project, "license"), '{ text = "MIT" }')
         text = read("LICENSE")
         self.assertTrue(text.startswith("MIT License"))
         self.assertIn("Permission is hereby granted, free of charge", text)
         self.assertIn("THE SOFTWARE IS PROVIDED \"AS IS\"", text)
         self.assertIn("2026", text)
 
+    def test_build_backend_is_setuptools(self):
+        self.assertEqual(_value(self.sections["build-system"], "build-backend"), '"setuptools.build_meta"')
+
     def test_package_discovery(self):
-        self.assertEqual(self.pyproject["tool"]["setuptools"]["packages"]["find"]["where"], ["src"])
+        where = _value(self.sections["tool.setuptools.packages.find"], "where")
+        self.assertEqual(where, '["src"]')
+
+    def test_project_urls_points_at_the_repository(self):
+        self.assertIn("github.com/LILILI2007/fetchdepth-check", self.sections["project.urls"])
 
     def test_gitignore_patterns_are_anchored(self):
         lines = [ln.strip() for ln in read(".gitignore").splitlines() if ln.strip() and not ln.startswith("#")]
