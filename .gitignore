@@ -1,0 +1,23 @@
+# Build / packaging output (anchored so fixture folders are never ignored)
+/build/
+/dist/
+*.egg-info/
+.eggs/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.tox/
+.mypy_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local scratch
+.tmp/
+
+# Editors
+.idea/
+*.swp

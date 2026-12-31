@@ -1,0 +1,68 @@
+name: Release
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install build
+          python -m build
+      - name: Show last tag
+        run: git describe --tags --abbrev=0
+
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: python -m build
+      - run: uv build
+
+  unshallow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Deepen first
+        run: |
+          git fetch --unshallow --tags
+          python -m build
+          git describe --tags
+
+  late_unshallow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Describe first
+        run: git describe --tags
+      - name: Deepen later
+        run: git fetch --unshallow --tags
+
+  resshallowed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Fetch the PR base shallowly
+        run: git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
+      - name: Changed files
+        run: git diff --name-only "${{ github.event.pull_request.base.sha }}...HEAD"
+
+  dynamic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: ${{ github.event_name == 'push' && 0 || 1 }}
+      - run: git log --oneline | wc -l
+
+  no_checkout:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Describe without checkout
+        run: git describe --tags

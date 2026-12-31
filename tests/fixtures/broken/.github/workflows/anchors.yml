@@ -1,0 +1,13 @@
+name: Anchors
+
+on: push
+
+x-common: &common
+  runs-on: ubuntu-latest
+
+jobs:
+  build:
+    <<: *common
+    steps:
+      - uses: actions/checkout@v7
+      - run: git describe --tags

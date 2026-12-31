@@ -1,0 +1,32 @@
+name: False positives
+
+on: [push, pull_request]
+
+jobs:
+  messages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          git config user.name "CI bot"
+          git config user.email "ci@example.com"
+          git add -A
+          git commit -m "chore: the git describe output is not read here" || true
+          git tag v0.0.0-"${{ github.run_number }}"
+          git diff --name-only
+          echo 'git tag --sort=-v:refname'
+  skipped_job:
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: git describe --tags
+  skipped_step:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - if: ${{ false }}
+        run: git describe --tags
+      - run: echo done
+  reusable:
+    uses: ./.github/workflows/pr.yml

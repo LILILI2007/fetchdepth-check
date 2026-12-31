@@ -1,0 +1,36 @@
+name: Tags
+
+on: push
+
+jobs:
+  list_default:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: git tag --sort=-v:refname | tail -n 1
+
+  list_with_fetch_tags:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          fetch-tags: true
+      - run: git tag --sort=-v:refname | tail -n 1
+
+  list_full:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: git tag --sort=-v:refname | tail -n 1
+
+  describe_with_fetch_tags_only:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          fetch-tags: true
+      - run: git describe --tags

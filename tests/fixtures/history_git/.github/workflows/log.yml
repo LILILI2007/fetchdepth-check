@@ -1,0 +1,36 @@
+name: Log
+
+on: push
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: git log --oneline | wc -l
+
+  rev_list_count:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "commits=$(git rev-list --count HEAD)"
+
+  merge_base:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: git merge-base origin/main HEAD
+
+  single_commit_ok:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: git log -1 --format=%h
+
+  bare_log_ok:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          git log --oneline | head -5
+          git rev-parse --short HEAD
